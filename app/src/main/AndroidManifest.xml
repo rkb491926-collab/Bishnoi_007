@@ -7,7 +7,7 @@
         android:allowBackup="true"
         android:label="Bishnoi Loader"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+        android:theme="@style/Theme.AppCompat.Light.NoActionBar">
 
         <activity
             android:name="com.bishnoi.loader.MainActivity"
