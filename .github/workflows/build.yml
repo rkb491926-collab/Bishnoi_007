@@ -1,72 +1,39 @@
-import logging
-import re
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, CopyTextButton
-from telegram.ext import Application, MessageHandler, filters, ContextTypes
+name: Build Android APK
 
-logging.basicConfig(
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO,
-)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
-TOKEN = "9261907737:AAGiMS2NaL3pge267afW5BPffphv-_Uf1oo"
-CHANNEL = "@HackerBaba_bgmi"
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-def format_caption_and_key(text: str):
-    if not text or not text.strip():
-        return "", ""
-    m = re.search(r"(KEY[^\w\n]*\s*)(\S+)", text, re.IGNORECASE)
-    if m:
-        k = m.group(2)
-        formatted = text.replace(
-            k, f"<b>COPY KEY ⬇️</b>\n<blockquote><code>{k}</code></blockquote>", 1
-        )
-        return formatted, k
-    first_line_parts = text.strip().split("\n")[0].split()
-    fallback_key = first_line_parts[-1] if first_line_parts else ""
-    return text, fallback_key
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
 
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
 
-async def send_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    msg = update.effective_message
-    doc = msg.document
-    text = (msg.caption if doc else msg.text) or ""
-    formatted, key = format_caption_and_key(text)
+      - name: Build Debug APK
+        run: |
+          if [ -x "./gradlew" ]; then
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
 
-    if doc and not key:
-        key = doc.file_name or "FILE"
-
-    kb = None
-    if key:
-        # Telegram CopyTextButton text must be 1..256 characters
-        kb = InlineKeyboardMarkup(
-            [[InlineKeyboardButton("📋 Copy Key", copy_text=CopyTextButton(text=key[:256]))]]
-        )
-
-    if doc:
-        await context.bot.send_document(
-            chat_id=CHANNEL,
-            document=doc.file_id,
-            caption=formatted,
-            parse_mode="HTML",
-            reply_markup=kb,
-        )
-    else:
-        await context.bot.send_message(
-            chat_id=CHANNEL,
-            text=formatted,
-            parse_mode="HTML",
-            reply_markup=kb,
-        )
-
-
-def main():
-    app = Application.builder().token(TOKEN).build()
-    app.add_handler(
-        MessageHandler((filters.TEXT & ~filters.COMMAND) | filters.Document.ALL, send_msg)
-    )
-    app.run_polling()
-
-
-if __name__ == "__main__":
-    main()
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
