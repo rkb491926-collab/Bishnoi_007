@@ -1,17 +1,23 @@
 package com.bishnoi.loader;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -24,9 +30,8 @@ public class MainActivity extends Activity {
 
     private static final String PREFS_NAME = "bishnoi_auth";
     private static final String KEY_SAVED = "license_key";
-    // ज़रूरत पड़ने पर अपने पैनल की सही API फ़ाइल का नाम (जैसे verify.php या login.php) बदलें
     private static final String API_URL = "https://bishnoipanel.ct.ws/verify.php";
-    private static final String LOADER_NAME = "JALBA";
+    private static final String LOADER_NAME = "BGMI";
 
     private EditText keyInput;
     private Button okButton;
@@ -39,54 +44,126 @@ public class MainActivity extends Activity {
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) ->
                 runOnUiThread(() -> showError(throwable)));
 
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(Color.parseColor("#0D1117"));
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_VERTICAL);
-        root.setPadding(48, 80, 48, 80);
-        root.setBackgroundColor(Color.parseColor("#111318"));
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(44, 72, 44, 56);
+        scroll.addView(root);
 
-        TextView title = new TextView(this);
-        title.setText("Bishnoi Loader Login");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(22f);
-        title.setPadding(0, 0, 0, 24);
-        root.addView(title);
+        // BGMI Logo Badge (text badge without external drawable dependency)
+        TextView logoBadge = new TextView(this);
+        logoBadge.setText("BGMI");
+        logoBadge.setTextColor(Color.parseColor("#F59E0B"));
+        logoBadge.setTextSize(28f);
+        logoBadge.setTypeface(Typeface.DEFAULT_BOLD);
+        logoBadge.setGravity(Gravity.CENTER);
+        logoBadge.setPadding(48, 26, 48, 26);
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor(Color.parseColor("#1A1F2B"));
+        badgeBg.setCornerRadius(28f);
+        badgeBg.setStroke(4, Color.parseColor("#F59E0B"));
+        logoBadge.setBackground(badgeBg);
+        root.addView(logoBadge);
 
+        // BGMI Game Heading
+        TextView heading = new TextView(this);
+        heading.setText("BGMI");
+        heading.setTextColor(Color.WHITE);
+        heading.setTextSize(24f);
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setGravity(Gravity.CENTER);
+        heading.setPadding(0, 22, 0, 6);
+        root.addView(heading);
+
+        TextView subHeading = new TextView(this);
+        subHeading.setText("Key Login");
+        subHeading.setTextColor(Color.parseColor("#9AA4B2"));
+        subHeading.setTextSize(14f);
+        subHeading.setGravity(Gravity.CENTER);
+        subHeading.setPadding(0, 0, 0, 28);
+        root.addView(subHeading);
+
+        // Key Input
         keyInput = new EditText(this);
         keyInput.setHint("Enter License Key");
         keyInput.setTextColor(Color.WHITE);
-        keyInput.setHintTextColor(Color.parseColor("#9AA4B2"));
-        keyInput.setBackgroundColor(Color.parseColor("#1E2430"));
-        keyInput.setPadding(32, 28, 32, 28);
+        keyInput.setHintTextColor(Color.parseColor("#7D8590"));
         keyInput.setSingleLine(true);
+        keyInput.setPadding(32, 30, 32, 30);
+        GradientDrawable inputBg = new GradientDrawable();
+        inputBg.setColor(Color.parseColor("#161B22"));
+        inputBg.setCornerRadius(18f);
+        inputBg.setStroke(2, Color.parseColor("#30363D"));
+        keyInput.setBackground(inputBg);
 
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         String savedKey = prefs.getString(KEY_SAVED, "");
         if (!savedKey.isEmpty()) {
             keyInput.setText(savedKey);
         }
-        root.addView(keyInput);
-
-        okButton = new Button(this);
-        okButton.setText("OK");
-        okButton.setTextColor(Color.WHITE);
-        okButton.setBackgroundColor(Color.parseColor("#1F6FEB"));
-        LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        btnParams.topMargin = 28;
-        okButton.setLayoutParams(btnParams);
+        keyInput.setLayoutParams(inputParams);
+        root.addView(keyInput);
+
+        // OK Button
+        okButton = new Button(this);
+        okButton.setText("OK");
+        okButton.setTextColor(Color.WHITE);
+        okButton.setTextSize(16f);
+        okButton.setTypeface(Typeface.DEFAULT_BOLD);
+        okButton.setPadding(0, 28, 0, 28);
+        GradientDrawable okBg = new GradientDrawable();
+        okBg.setColor(Color.parseColor("#1F6FEB"));
+        okBg.setCornerRadius(18f);
+        okButton.setBackground(okBg);
+
+        LinearLayout.LayoutParams okParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        okParams.topMargin = 22;
+        okButton.setLayoutParams(okParams);
         root.addView(okButton);
 
         statusText = new TextView(this);
         statusText.setText("की डालें और OK दबाएँ");
         statusText.setTextColor(Color.parseColor("#C9D1D9"));
-        statusText.setTextSize(14f);
-        statusText.setPadding(0, 28, 0, 0);
+        statusText.setTextSize(13f);
+        statusText.setGravity(Gravity.CENTER);
+        statusText.setPadding(0, 20, 0, 36);
         root.addView(statusText);
 
-        setContentView(root);
+        // Bottom Login / Support Options (no logo icons inside entries)
+        TextView altLabel = new TextView(this);
+        altLabel.setText("Login / Connect With");
+        altLabel.setTextColor(Color.parseColor("#8B949E"));
+        altLabel.setTextSize(13f);
+        altLabel.setGravity(Gravity.CENTER);
+        altLabel.setPadding(0, 8, 0, 16);
+        root.addView(altLabel);
+
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(2);
+        LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        grid.setLayoutParams(gridParams);
+
+        addOptionButton(grid, "Facebook", "#1877F2", "https://www.facebook.com");
+        addOptionButton(grid, "Twitter", "#1DA1F2", "https://x.com");
+        addOptionButton(grid, "Google", "#374151", "https://accounts.google.com");
+        addOptionButton(grid, "WhatsApp", "#16A34A", "https://whatsapp.com");
+
+        root.addView(grid);
+        setContentView(scroll);
 
         okButton.setOnClickListener(v -> {
             String key = keyInput.getText().toString().trim();
@@ -96,6 +173,37 @@ public class MainActivity extends Activity {
             }
             verifyKeyAsync(key);
         });
+    }
+
+    private void addOptionButton(GridLayout grid, String title, String hexColor, String url) {
+        Button btn = new Button(this);
+        btn.setText(title);
+        btn.setTextColor(Color.WHITE);
+        btn.setTextSize(14f);
+        btn.setAllCaps(false);
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor(hexColor));
+        bg.setCornerRadius(16f);
+        btn.setBackground(bg);
+
+        GridLayout.LayoutParams params = new GridLayout.LayoutParams();
+        params.width = 0;
+        params.height = GridLayout.LayoutParams.WRAP_CONTENT;
+        params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+        params.setMargins(10, 10, 10, 10);
+        btn.setLayoutParams(params);
+
+        btn.setOnClickListener(v -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                startActivity(i);
+            } catch (Exception e) {
+                Toast.makeText(this, title + " लिंक नहीं खुल सका", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        grid.addView(btn);
     }
 
     private void verifyKeyAsync(String key) {
@@ -133,13 +241,23 @@ public class MainActivity extends Activity {
                 reader.close();
 
                 String body = response.toString().trim();
-                boolean valid = body.toLowerCase().contains("success")
-                        || body.toLowerCase().contains("valid")
-                        || body.contains("\"status\":true");
+                boolean valid = false;
+                String msg = body;
+
+                try {
+                    JSONObject json = new JSONObject(body);
+                    valid = code == 200 && json.optBoolean("status", false);
+                    msg = json.optString("message", valid ? "लॉगिन सफल!" : "अमान्य की");
+                } catch (Exception ignored) {
+                    valid = false;
+                }
+
+                final boolean isValid = valid;
+                final String finalMsg = msg.isEmpty() ? "अमान्य की / रिस्पॉन्स खाली है" : msg;
 
                 runOnUiThread(() -> {
                     okButton.setEnabled(true);
-                    if (valid) {
+                    if (isValid) {
                         getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
                                 .edit()
                                 .putString(KEY_SAVED, key)
@@ -147,7 +265,7 @@ public class MainActivity extends Activity {
                         statusText.setText("लॉगिन सफल!");
                         onLoginSuccess(key);
                     } else {
-                        statusText.setText(body.isEmpty() ? "अमान्य की / रिस्पॉन्स खाली है" : body);
+                        statusText.setText(finalMsg);
                     }
                 });
             } catch (Exception e) {
@@ -164,8 +282,7 @@ public class MainActivity extends Activity {
     }
 
     private void onLoginSuccess(String key) {
-        Toast.makeText(this, "Key verified", Toast.LENGTH_SHORT).show();
-        // यहाँ अपने लोडर की अगली Activity या फ़ंक्शन खोलें
+        Toast.makeText(this, "BGMI Key verified", Toast.LENGTH_SHORT).show();
     }
 
     private void showError(Throwable throwable) {
