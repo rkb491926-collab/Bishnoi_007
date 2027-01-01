@@ -1,246 +1,94 @@
 package com.bishnoi.loader;
-
-import android.app.Activity;
-import android.content.SharedPreferences;
+import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.text.InputType;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import android.widget.Toast;
-
+import android.widget.*;
+import androidx.appcompat.app.AppCompatActivity;
 import org.json.JSONObject;
-
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
-public class MainActivity extends Activity {
-
-    private static final String VERIFY_URL = "https://bishnoi-verify.rkb491926.workers.dev";
-    private static final String LOADER_NAME = "BISHNOI";
-    private static final String PREFS_NAME = "bishnoi_loader_prefs";
-    private static final String KEY_SAVED = "saved_license_key";
-
-    private EditText keyInput;
-    private Button verifyButton;
-    private TextView statusText;
-    private ProgressBar progressBar;
-    private SharedPreferences prefs;
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-        prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-
-        ScrollView scrollView = new ScrollView(this);
-        scrollView.setFillViewport(true);
-        scrollView.setBackgroundColor(Color.parseColor("#0D1117"));
-
+public class MainActivity extends AppCompatActivity {
+    private static final String URL_VERIFY = "https://bishnoi-reseller-panel.rkb491926.workers.dev/api/verify";
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = dp(24);
-        root.setPadding(pad, pad, pad, pad);
-        scrollView.addView(root, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-        ));
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setBackgroundColor(Color.parseColor("#090D16"));
+        root.setPadding(48, 80, 48, 48);
 
         TextView title = new TextView(this);
-        title.setText("BiSHNOI LOADER");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(24f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setGravity(Gravity.CENTER);
+        title.setText("BiSHNOi LOADER");
+        title.setTextColor(Color.parseColor("#FFD54F"));
+        title.setTextSize(24);
         root.addView(title);
 
-        TextView subtitle = new TextView(this);
-        subtitle.setText("License Verification");
-        subtitle.setTextColor(Color.parseColor("#8B949E"));
-        subtitle.setTextSize(14f);
-        subtitle.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        subParams.topMargin = dp(4);
-        subParams.bottomMargin = dp(24);
-        root.addView(subtitle, subParams);
+        EditText etKey = new EditText(this);
+        etKey.setHint("License Key");
+        etKey.setTextColor(Color.WHITE);
+        etKey.setHintTextColor(Color.GRAY);
+        etKey.setText(getSharedPreferences("bsh", MODE_PRIVATE).getString("k", ""));
+        root.addView(etKey);
 
-        keyInput = new EditText(this);
-        keyInput.setHint("Enter License Key");
-        keyInput.setHintTextColor(Color.parseColor("#6E7681"));
-        keyInput.setTextColor(Color.WHITE);
-        keyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
-        keyInput.setSingleLine(true);
-        keyInput.setPadding(dp(16), dp(14), dp(16), dp(14));
-        keyInput.setBackground(createRoundedBg("#161B22", "#30363D", 12));
+        Button btnLogin = new Button(this);
+        btnLogin.setText("LOGIN");
+        root.addView(btnLogin);
 
-        String savedKey = prefs.getString(KEY_SAVED, "");
-        if (!savedKey.isEmpty()) {
-            keyInput.setText(savedKey);
-        }
+        TextView tvStatus = new TextView(this);
+        tvStatus.setTextColor(Color.parseColor("#FCA5A5"));
+        tvStatus.setPadding(0, 20, 0, 20);
+        root.addView(tvStatus);
 
-        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        inputParams.bottomMargin = dp(16);
-        root.addView(keyInput, inputParams);
+        LinearLayout dash = new LinearLayout(this);
+        dash.setOrientation(LinearLayout.VERTICAL);
+        dash.setVisibility(View.GONE);
+        TextView tvInfo = new TextView(this);
+        tvInfo.setTextColor(Color.parseColor("#38BDF8"));
+        Button btnBgmi = new Button(this);
+        btnBgmi.setText("OPEN BGMI");
+        Button btnOut = new Button(this);
+        btnOut.setText("LOGOUT");
+        dash.addView(tvInfo); dash.addView(btnBgmi); dash.addView(btnOut);
+        root.addView(dash);
+        setContentView(root);
 
-        verifyButton = new Button(this);
-        verifyButton.setText("VERIFY KEY");
-        verifyButton.setTextColor(Color.WHITE);
-        verifyButton.setTypeface(Typeface.DEFAULT_BOLD);
-        verifyButton.setAllCaps(true);
-        verifyButton.setPadding(dp(16), dp(14), dp(16), dp(14));
-        verifyButton.setBackground(createRoundedBg("#238636", "#2EA043", 12));
-
-        LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        root.addView(verifyButton, btnParams);
-
-        progressBar = new ProgressBar(this);
-        progressBar.setVisibility(View.GONE);
-        LinearLayout.LayoutParams pbParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        pbParams.gravity = Gravity.CENTER_HORIZONTAL;
-        pbParams.topMargin = dp(16);
-        root.addView(progressBar, pbParams);
-
-        statusText = new TextView(this);
-        statusText.setText("Ready");
-        statusText.setTextColor(Color.parseColor("#8B949E"));
-        statusText.setTextSize(13f);
-        statusText.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        statusParams.topMargin = dp(12);
-        root.addView(statusText, statusParams);
-
-        verifyButton.setOnClickListener(v -> {
-            String key = keyInput.getText().toString().trim().toUpperCase();
-            if (key.isEmpty()) {
-                setStatus("Please enter a license key.", "#F85149");
-                return;
-            }
-            verifyLicenseKey(key);
-        });
-
-        setContentView(scrollView);
-    }
-
-    private void verifyLicenseKey(final String key) {
-        setLoading(true);
-        setStatus("Verifying key...", "#58A6FF");
-
-        new Thread(() -> {
-            HttpURLConnection conn = null;
-            try {
-                String urlStr = VERIFY_URL
-                        + "?key=" + URLEncoder.encode(key, "UTF-8")
-                        + "&loader=" + URLEncoder.encode(LOADER_NAME, "UTF-8");
-
-                URL url = new URL(urlStr);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("GET");
-                conn.setConnectTimeout(10000);
-                conn.setReadTimeout(10000);
-                conn.setRequestProperty("Accept", "application/json");
-
-                int code = conn.getResponseCode();
-                InputStream stream = (code >= 200 && code < 300)
-                        ? conn.getInputStream()
-                        : conn.getErrorStream();
-
-                StringBuilder response = new StringBuilder();
-                if (stream != null) {
-                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"))) {
-                        String line;
-                        while ((line = reader.readLine()) != null) {
-                            response.append(line);
+        btnLogin.setOnClickListener(v -> {
+            String k = etKey.getText().toString().trim();
+            if (k.isEmpty()) { tvStatus.setText("Key डालें"); return; }
+            btnLogin.setEnabled(false); tvStatus.setText("Checking...");
+            String dev = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+            new Thread(() -> {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(URL_VERIFY).openConnection();
+                    c.setRequestMethod("POST");
+                    c.setRequestProperty("Content-Type", "application/json");
+                    c.setDoOutput(true);
+                    try (OutputStream os = c.getOutputStream()) {
+                        os.write(new JSONObject().put("key", k).put("deviceId", dev).toString().getBytes(StandardCharsets.UTF_8));
+                    }
+                    InputStream is = c.getResponseCode() < 300 ? c.getInputStream() : c.getErrorStream();
+                    String txt = new BufferedReader(new InputStreamReader(is)).lines().reduce("", (a, s) -> a + s);
+                    JSONObject r = new JSONObject(txt.isEmpty() ? "{}" : txt);
+                    runOnUiThread(() -> {
+                        btnLogin.setEnabled(true);
+                        if (r.optBoolean("ok")) {
+                            getSharedPreferences("bsh", MODE_PRIVATE).edit().putString("k", k).apply();
+                            tvInfo.setText("BGMI | " + r.optString("validity", "ACTIVE") + " | Devices: " + r.optInt("devicesCount", 1) + "/" + r.optInt("maxDevices", 1));
+                            etKey.setVisibility(View.GONE); btnLogin.setVisibility(View.GONE); tvStatus.setText(""); dash.setVisibility(View.VISIBLE);
+                        } else {
+                            tvStatus.setText(r.optString("error", "Failed") + " (Max: " + r.optInt("maxDevices", 1) + ")");
                         }
-                    }
-                }
-
-                JSONObject json = new JSONObject(response.toString());
-                String status = json.optString("status", "INVALID");
-                final boolean isValid = "VALID".equalsIgnoreCase(status);
-
-                runOnUiThread(() -> {
-                    setLoading(false);
-                    if (isValid) {
-                        prefs.edit().putString(KEY_SAVED, key).apply();
-                        setStatus("VALID - Access Granted", "#3FB950");
-                        Toast.makeText(MainActivity.this, "Key Verified!", Toast.LENGTH_SHORT).show();
-                        onLicenseVerified(key);
-                    } else {
-                        setStatus("INVALID - License Key Rejected", "#F85149");
-                        Toast.makeText(MainActivity.this, "Invalid Key!", Toast.LENGTH_SHORT).show();
-                    }
-                });
-            } catch (Exception e) {
-                final String errMsg = (e.getMessage() != null && !e.getMessage().isEmpty())
-                        ? e.getMessage()
-                        : "Network error";
-                runOnUiThread(() -> {
-                    setLoading(false);
-                    setStatus("Error: " + errMsg, "#F85149");
-                    Toast.makeText(MainActivity.this, "Verification failed", Toast.LENGTH_SHORT).show();
-                });
-            } finally {
-                if (conn != null) {
-                    conn.disconnect();
-                }
-            }
-        }).start();
-    }
-
-    private void onLicenseVerified(String validKey) {
-        // यहाँ आगे का loader screen / next activity खोलें
-    }
-
-    private void setLoading(boolean loading) {
-        verifyButton.setEnabled(!loading);
-        keyInput.setEnabled(!loading);
-        progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
-    }
-
-    private void setStatus(String message, String hexColor) {
-        statusText.setText(message);
-        statusText.setTextColor(Color.parseColor(hexColor));
-    }
-
-    private GradientDrawable createRoundedBg(String fillHex, String strokeHex, int radiusDp) {
-        GradientDrawable gd = new GradientDrawable();
-        gd.setColor(Color.parseColor(fillHex));
-        gd.setStroke(dp(1), Color.parseColor(strokeHex));
-        gd.setCornerRadius(dp(radiusDp));
-        return gd;
-    }
-
-    private int dp(int value) {
-        float density = getResources().getDisplayMetrics().density;
-        return Math.round(value * density);
+                    });
+                } catch (Exception e) { runOnUiThread(() -> { btnLogin.setEnabled(true); tvStatus.setText(e.getMessage()); }); }
+            }).start();
+        });
+        btnBgmi.setOnClickListener(v -> { Intent i = getPackageManager().getLaunchIntentForPackage("com.pubg.imobile"); if (i != null) startActivity(i); else Toast.makeText(this, "BGMI नहीं मिला", Toast.LENGTH_SHORT).show(); });
+        btnOut.setOnClickListener(v -> { dash.setVisibility(View.GONE); etKey.setVisibility(View.VISIBLE); btnLogin.setVisibility(View.VISIBLE); });
     }
 }
