@@ -19,24 +19,22 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Locale;
-import java.util.Set;
 
 public class MainActivity extends Activity {
 
     private static final String PREFS_NAME = "bishnoi_loader_prefs";
-    private static final String KEY_VERIFIED_HASH = "verified_key_hash";
+    private static final String KEY_SAVED_LICENSE = "saved_license_key";
+    private static final String LOADER_CODE = "BISHNOI";
 
-    // Apni valid license keys ke SHA-256 (lowercase hex) hashes yahan dalein.
-    // Har random key reject hogi.
-    private static final Set<String> VALID_KEY_SHA256_HASHES = new HashSet<>(Arrays.asList(
-            "REPLACE_WITH_SHA256_HASH_OF_KEY_1",
-            "REPLACE_WITH_SHA256_HASH_OF_KEY_2"
-    ));
+    // Apne panel ka exact verify endpoint yahan dalein (e.g. /api/verify.php ya /verify.php)
+    private static final String PANEL_VERIFY_URL = "https://bishnoipanel.ct.ws/api/verify.php";
 
     private EditText keyInput;
     private TextView statusText;
@@ -47,13 +45,12 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
 
-        String savedHash = prefs.getString(KEY_VERIFIED_HASH, "");
-        if (!TextUtils.isEmpty(savedHash) && VALID_KEY_SHA256_HASHES.contains(savedHash)) {
-            openLoaderPanel("VERIFIED-SESSION", false);
+        String savedKey = prefs.getString(KEY_SAVED_LICENSE, "");
+        if (!TextUtils.isEmpty(savedKey)) {
+            openLoaderPanel(maskKey(savedKey), "Cached Session", false);
             return;
         }
 
-        prefs.edit().remove(KEY_VERIFIED_HASH).apply();
         showLoginScreen();
     }
 
@@ -135,7 +132,7 @@ public class MainActivity extends Activity {
         ));
 
         statusText = new TextView(this);
-        statusText.setText("Panel Connection • Strict License Verification");
+        statusText.setText("Panel Connection • Live License Verification");
         statusText.setTextColor(Color.parseColor("#C4B5FD"));
         statusText.setTextSize(13f);
         statusText.setGravity(Gravity.CENTER);
@@ -143,21 +140,13 @@ public class MainActivity extends Activity {
         card.addView(statusText);
 
         okBtn.setOnClickListener(v -> {
-            String rawKey = keyInput.getText().toString().trim();
+            String rawKey = keyInput.getText().toString().trim().toUpperCase(Locale.US);
             if (TextUtils.isEmpty(rawKey)) {
                 statusText.setText("License key required.");
                 Toast.makeText(this, "Enter license key", Toast.LENGTH_SHORT).show();
                 return;
             }
-
-            String keyHash = sha256(rawKey);
-            if (!TextUtils.isEmpty(keyHash) && VALID_KEY_SHA256_HASHES.contains(keyHash)) {
-                prefs.edit().putString(KEY_VERIFIED_HASH, keyHash).apply();
-                openLoaderPanel(maskKey(rawKey), true);
-            } else {
-                statusText.setText("Access Denied: Invalid license key.");
-                Toast.makeText(this, "Invalid license key", Toast.LENGTH_SHORT).show();
-            }
+            verifyKeyOnPanel(rawKey, okBtn);
         });
 
         GridLayout grid = new GridLayout(this);
@@ -171,9 +160,88 @@ public class MainActivity extends Activity {
         setContentView(scroll);
     }
 
-    private void openLoaderPanel(String maskedKey, boolean showToast) {
+    private void verifyKeyOnPanel(String key, Button okBtn) {
+        okBtn.setEnabled(false);
+        statusText.setText("Connecting to Bishnoi Panel...");
+
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                String sep = PANEL_VERIFY_URL.contains("?") ? "&" : "?";
+                String endpoint = PANEL_VERIFY_URL + sep
+                        + "key=" + Uri.encode(key)
+                        + "&loader=" + Uri.encode(LOADER_CODE);
+
+                URL url = new URL(endpoint);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(10000);
+                conn.setRequestProperty("User-Agent", "BiSHNOi-Loader-Android");
+
+                int code = conn.getResponseCode();
+                InputStream is = (code >= 200 && code < 300)
+                        ? conn.getInputStream()
+                        : conn.getErrorStream();
+
+                StringBuilder sb = new StringBuilder();
+                if (is != null) {
+                    BufferedReader br = new BufferedReader(
+                            new InputStreamReader(is, StandardCharsets.UTF_8)
+                    );
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        sb.append(line);
+                    }
+                    br.close();
+                }
+
+                String body = sb.toString().trim();
+                String upper = body.toUpperCase(Locale.US);
+
+                boolean isChallenge = upper.contains("AES.CRYPTO") || upper.contains("__TEST=");
+                boolean isExpired = upper.contains("EXPIRED");
+                boolean isValid = !isChallenge && !isExpired && (
+                        upper.contains("\"VALID\"")
+                                || upper.contains("\"OK\"")
+                                || upper.contains("\"SUCCESS\"")
+                                || upper.equals("OK")
+                                || upper.equals("VALID")
+                );
+
+                runOnUiThread(() -> {
+                    okBtn.setEnabled(true);
+                    if (isValid) {
+                        prefs.edit().putString(KEY_SAVED_LICENSE, key).apply();
+                        openLoaderPanel(maskKey(key), "Panel Verified", true);
+                    } else if (isChallenge) {
+                        statusText.setText("Host blocked API (JS/Cookie challenge).");
+                        Toast.makeText(this, "Panel host blocking app request", Toast.LENGTH_LONG).show();
+                    } else if (isExpired) {
+                        statusText.setText("License key expired.");
+                        Toast.makeText(this, "Key expired", Toast.LENGTH_SHORT).show();
+                    } else {
+                        statusText.setText("Access Denied: Invalid license key.");
+                        Toast.makeText(this, "Invalid license key", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    okBtn.setEnabled(true);
+                    statusText.setText("Panel connection failed.");
+                    Toast.makeText(this, "Network error", Toast.LENGTH_SHORT).show();
+                });
+            } finally {
+                if (conn != null) {
+                    conn.disconnect();
+                }
+            }
+        }).start();
+    }
+
+    private void openLoaderPanel(String maskedKey, String mode, boolean showToast) {
         if (showToast) {
-            Toast.makeText(this, "License verified", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "License verified • Logged in", Toast.LENGTH_SHORT).show();
         }
 
         ScrollView scroll = new ScrollView(this);
@@ -201,7 +269,7 @@ public class MainActivity extends Activity {
         root.addView(badge, badgeLp);
 
         TextView info = new TextView(this);
-        info.setText("Key: " + maskedKey + "\nStatus: Authenticated");
+        info.setText("Key: " + maskedKey + "\nLoader: " + LOADER_CODE + "\nStatus: " + mode);
         info.setTextColor(Color.WHITE);
         info.setTextSize(16f);
         info.setGravity(Gravity.CENTER);
@@ -214,7 +282,7 @@ public class MainActivity extends Activity {
         logoutBtn.setBackground(makeCard("#1E1336", "#7E22CE", 16f));
         logoutBtn.setPadding(0, 22, 0, 22);
         logoutBtn.setOnClickListener(v -> {
-            prefs.edit().remove(KEY_VERIFIED_HASH).apply();
+            prefs.edit().remove(KEY_SAVED_LICENSE).apply();
             showLoginScreen();
         });
         root.addView(logoutBtn, new LinearLayout.LayoutParams(
@@ -223,20 +291,6 @@ public class MainActivity extends Activity {
         ));
 
         setContentView(scroll);
-    }
-
-    private String sha256(String input) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            for (byte b : digest) {
-                sb.append(String.format(Locale.US, "%02x", b));
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return "";
-        }
     }
 
     private String maskKey(String key) {
