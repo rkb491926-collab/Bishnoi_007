@@ -1,7 +1,6 @@
 package com.bishnoi.loader;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -10,9 +9,10 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.GridLayout;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
     private static final String KEY_SAVED_LICENSE = "saved_license_key";
     private static final String LOADER_CODE = "BISHNOI";
 
-    // Apne panel ka exact verify endpoint yahan dalein (e.g. /api/verify.php ya /verify.php)
+    // Apne panel ka live verify endpoint yahan dalein (ct.ws JS-challenge block karta hai)
     private static final String PANEL_VERIFY_URL = "https://bishnoipanel.ct.ws/api/verify.php";
 
     private EditText keyInput;
@@ -55,36 +55,63 @@ public class MainActivity extends Activity {
     }
 
     private void showLoginScreen() {
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(Color.parseColor("#06030D"));
+
+        // Ander ka logo / background image (2nd image)
+        int innerResId = getResources().getIdentifier("bg_bishnoi_inner", "drawable", getPackageName());
+        if (innerResId == 0) {
+            innerResId = getResources().getIdentifier("bg_bishnoi_loader", "drawable", getPackageName());
+        }
+        if (innerResId != 0) {
+            ImageView bgImg = new ImageView(this);
+            bgImg.setImageResource(innerResId);
+            bgImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            frame.addView(bgImg, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+            ));
+
+            View darkScrim = new View(this);
+            darkScrim.setBackgroundColor(Color.parseColor("#9906030D"));
+            frame.addView(darkScrim, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+            ));
+        }
+
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.parseColor("#06030D"));
         scroll.setFillViewport(true);
+        frame.addView(scroll, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+        ));
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(40, 48, 40, 56);
+        root.setPadding(40, 56, 40, 56);
         scroll.addView(root);
 
-        int logoResId = getResources().getIdentifier("bg_bishnoi_loader", "drawable", getPackageName());
-        if (logoResId != 0) {
-            ImageView logo = new ImageView(this);
-            logo.setImageResource(logoResId);
-            logo.setAdjustViewBounds(true);
-            logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+        if (innerResId != 0) {
+            ImageView innerLogo = new ImageView(this);
+            innerLogo.setImageResource(innerResId);
+            innerLogo.setAdjustViewBounds(true);
+            innerLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    520
+                    420
             );
-            lp.bottomMargin = 20;
-            root.addView(logo, lp);
+            logoLp.bottomMargin = 20;
+            root.addView(innerLogo, logoLp);
         }
 
         TextView badge = new TextView(this);
-        badge.setText("BGMI • LICENSE REQUIRED");
-        badge.setTextColor(Color.parseColor("#E9D5FF"));
+        badge.setText("BiSHNOi LOADER • LICENSE REQUIRED");
+        badge.setTextColor(Color.parseColor("#FEE2E2"));
         badge.setTextSize(13f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
-        badge.setBackground(makeCard("#2E1065", "#A855F7", 999f));
+        badge.setBackground(makeCard("#450A0A", "#EF4444", 999f));
         badge.setPadding(32, 10, 32, 10);
         LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -95,22 +122,20 @@ public class MainActivity extends Activity {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(makeCard("#120922", "#7E22CE", 26f));
+        card.setBackground(makeCard("#CC14060A", "#DC2626", 26f));
         card.setPadding(36, 36, 36, 36);
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+        root.addView(card, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-        );
-        cardLp.bottomMargin = 28;
-        root.addView(card, cardLp);
+        ));
 
         keyInput = new EditText(this);
         keyInput.setHint("Enter Verified License Key");
-        keyInput.setHintTextColor(Color.parseColor("#94A3B8"));
+        keyInput.setHintTextColor(Color.parseColor("#CBD5E1"));
         keyInput.setTextColor(Color.WHITE);
         keyInput.setTextSize(16f);
         keyInput.setSingleLine(true);
-        keyInput.setBackground(makeCard("#06030D", "#581C87", 16f));
+        keyInput.setBackground(makeCard("#06030D", "#991B1B", 16f));
         keyInput.setPadding(28, 26, 28, 26);
         LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -124,7 +149,7 @@ public class MainActivity extends Activity {
         okBtn.setTextColor(Color.WHITE);
         okBtn.setTextSize(15f);
         okBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        okBtn.setBackground(makeCard("#7E22CE", "#C084FC", 16f));
+        okBtn.setBackground(makeCard("#B91C1C", "#FACC15", 16f));
         okBtn.setPadding(0, 26, 0, 26);
         card.addView(okBtn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -133,7 +158,7 @@ public class MainActivity extends Activity {
 
         statusText = new TextView(this);
         statusText.setText("Panel Connection • Live License Verification");
-        statusText.setTextColor(Color.parseColor("#C4B5FD"));
+        statusText.setTextColor(Color.parseColor("#FCA5A5"));
         statusText.setTextSize(13f);
         statusText.setGravity(Gravity.CENTER);
         statusText.setPadding(0, 20, 0, 0);
@@ -149,15 +174,7 @@ public class MainActivity extends Activity {
             verifyKeyOnPanel(rawKey, okBtn);
         });
 
-        GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(2);
-        grid.addView(makeGridSocialBtn("Facebook", "#1877F2", "https://facebook.com", 0, 0, 12, 16));
-        grid.addView(makeGridSocialBtn("Twitter", "#1DA1F2", "https://x.com", 12, 0, 0, 16));
-        grid.addView(makeGridSocialBtn("Google", "#DB4437", "https://google.com", 0, 0, 12, 0));
-        grid.addView(makeGridSocialBtn("WhatsApp", "#25D366", "https://whatsapp.com", 12, 0, 0, 0));
-        root.addView(grid);
-
-        setContentView(scroll);
+        setContentView(frame);
     }
 
     private void verifyKeyOnPanel(String key, Button okBtn) {
@@ -278,8 +295,8 @@ public class MainActivity extends Activity {
 
         Button logoutBtn = new Button(this);
         logoutBtn.setText("Logout / Change Key");
-        logoutBtn.setTextColor(Color.parseColor("#E9D5FF"));
-        logoutBtn.setBackground(makeCard("#1E1336", "#7E22CE", 16f));
+        logoutBtn.setTextColor(Color.parseColor("#FEE2E2"));
+        logoutBtn.setBackground(makeCard("#450A0A", "#DC2626", 16f));
         logoutBtn.setPadding(0, 22, 0, 22);
         logoutBtn.setOnClickListener(v -> {
             prefs.edit().remove(KEY_SAVED_LICENSE).apply();
@@ -296,33 +313,6 @@ public class MainActivity extends Activity {
     private String maskKey(String key) {
         if (key.length() <= 4) return "****";
         return key.substring(0, 2) + "****" + key.substring(key.length() - 2);
-    }
-
-    private Button makeGridSocialBtn(String label, String colorHex, String url,
-                                     int left, int top, int right, int bottom) {
-        Button btn = new Button(this);
-        btn.setText(label);
-        btn.setTextColor(Color.WHITE);
-        btn.setTextSize(14f);
-        btn.setAllCaps(false);
-        btn.setBackground(makeCard(colorHex, colorHex, 16f));
-        btn.setPadding(24, 20, 24, 20);
-
-        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-        lp.width = 0;
-        lp.height = GridLayout.LayoutParams.WRAP_CONTENT;
-        lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
-        lp.setMargins(left, top, right, bottom);
-        btn.setLayoutParams(lp);
-
-        btn.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-            } catch (Exception e) {
-                Toast.makeText(MainActivity.this, "Cannot open link", Toast.LENGTH_SHORT).show();
-            }
-        });
-        return btn;
     }
 
     private GradientDrawable makeCard(String fillHex, String strokeHex, float radiusPx) {
