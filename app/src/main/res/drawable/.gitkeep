@@ -1,0 +1,65 @@
+package com.bishnoi.loader;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+public class SplashActivity extends Activity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setGravity(Gravity.CENTER);
+        layout.setBackgroundColor(Color.parseColor("#0D071A"));
+        layout.setPadding(48, 48, 48, 48);
+
+        TextView title = new TextView(this);
+        title.setText("BiSHNOi LOADER");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(28f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setGravity(Gravity.CENTER);
+        layout.addView(title);
+
+        TextView badge = new TextView(this);
+        badge.setText("PREMIUM LOADER");
+        badge.setTextColor(Color.parseColor("#C084FC"));
+        badge.setTextSize(15f);
+        badge.setTypeface(Typeface.DEFAULT_BOLD);
+        badge.setGravity(Gravity.CENTER);
+        badge.setPadding(0, 14, 0, 28);
+        layout.addView(badge);
+
+        TextView status = new TextView(this);
+        status.setText("Connecting to your panel...\nPlease wait...");
+        status.setTextColor(Color.parseColor("#E2E8F0"));
+        status.setTextSize(15f);
+        status.setGravity(Gravity.CENTER);
+        layout.addView(status);
+
+        TextView footer = new TextView(this);
+        footer.setText("Panel Connection • Automatic Authentication");
+        footer.setTextColor(Color.parseColor("#A855F7"));
+        footer.setTextSize(13f);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, 44, 0, 0);
+        layout.addView(footer);
+
+        setContentView(layout);
+
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            startActivity(new Intent(SplashActivity.this, MainActivity.class));
+            finish();
+        }, 2500);
+    }
+}
