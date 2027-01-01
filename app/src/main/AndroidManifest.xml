@@ -1,142 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#090D16"
-    android:fillViewport="true">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:padding="20dp">
+    <uses-permission android:name="android.permission.INTERNET" />
 
-        <!-- BiSHNOi LOADER Logo -->
-        <ImageView
-            android:id="@+id/imgLogo"
-            android:layout_width="170dp"
-            android:layout_height="170dp"
-            android:layout_marginTop="10dp"
-            android:contentDescription="BiSHNOi Loader Logo"
-            android:scaleType="fitCenter"
-            android:src="@drawable/logo_bishnoi" />
+    <queries>
+        <package android:name="com.pubg.imobile" />
+    </queries>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="BiSHNOi LOADER"
-            android:textColor="#FFD54F"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+    <application
+        android:allowBackup="true"
+        android:icon="@drawable/logo_bishnoi"
+        android:label="BiSHNOi LOADER"
+        android:roundIcon="@drawable/logo_bishnoi"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"
+        android:usesCleartextTraffic="false">
 
-        <!-- LOGIN SECTION -->
-        <LinearLayout
-            android:id="@+id/layoutLogin"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="#131B2E"
-            android:orientation="vertical"
-            android:padding="18dp">
+        <activity
+            android:name="com.bishnoi.loader.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="License Key Login"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <EditText
-                android:id="@+id/etLicenseKey"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="12dp"
-                android:background="#090D16"
-                android:hint="Enter Key (e.g. BSH-30D-XXXXXX)"
-                android:inputType="textCapCharacters"
-                android:paddingHorizontal="12dp"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#64748B" />
-
-            <Button
-                android:id="@+id/btnLogin"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="12dp"
-                android:backgroundTint="#DC2626"
-                android:text="LOGIN"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:textColor="#FCA5A5"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <!-- DASHBOARD SECTION (Login ke baad dikhega) -->
-        <LinearLayout
-            android:id="@+id/layoutDashboard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="#131B2E"
-            android:orientation="vertical"
-            android:padding="18dp"
-            android:visibility="gone">
-
-            <!-- BGMI Photo Banner -->
-            <ImageView
-                android:id="@+id/imgBgmi"
-                android:layout_width="match_parent"
-                android:layout_height="150dp"
-                android:contentDescription="BGMI Banner"
-                android:scaleType="centerCrop"
-                android:src="@drawable/bgmi_banner" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="BGMI — Authorized Access"
-                android:textColor="#38BDF8"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvKeyInfo"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Validity: -- | Devices: 1/1"
-                android:textColor="#CBD5E1"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/btnLaunchBgmi"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="14dp"
-                android:backgroundTint="#16A34A"
-                android:text="OPEN BGMI"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnLogout"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="8dp"
-                android:backgroundTint="#334155"
-                android:text="LOGOUT"
-                android:textColor="#FFFFFF" />
-        </LinearLayout>
-
-    </LinearLayout>
-</ScrollView>
+</manifest>
